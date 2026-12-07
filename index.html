@@ -32,7 +32,23 @@ table{width:100%;border-collapse:collapse;white-space:nowrap;background:white}
 th{position:sticky;top:0;background:#173b68;color:white;padding:13px 11px;font-size:12px;text-align:left;z-index:2}
 td{padding:11px;font-size:13px;border-bottom:1px solid #e8edf4}
 tbody tr:nth-child(even){background:#f8fafc}
-tbody tr:hover{background:#eaf2ff}
+
+/* CLIENTES MARCADOS EN ROJO */
+tbody tr.fila-roja{
+  background:#fee2e2 !important;
+}
+
+tbody tr.fila-roja td{
+  color:#991b1b;
+}
+
+tbody tr.fila-roja .tarjeta-link{
+  color:#dc2626;
+}
+
+tbody tr.fila-roja:hover{
+  background:#fecaca !important;
+}
 .money{text-align:right;font-weight:bold}
 .empty{text-align:center;padding:25px;color:#64748b}
 .note{font-size:12px;color:#64748b;line-height:1.5}
@@ -465,8 +481,12 @@ function dibujarTabla(){
   }
 
   tabla.innerHTML = resultados.map(c => {
+
+    // Marca en rojo los clientes que tienen saldo pendiente
+    const claseRoja = c.saldo > 0 ? "fila-roja" : "";
+
     return `
-      <tr>
+      <tr class="${claseRoja}">
         <td>${escapar(c.fechaTexto)}</td>
         <td>
           <a href="#"
