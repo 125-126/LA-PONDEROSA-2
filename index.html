@@ -8,57 +8,168 @@
 
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:22px;background:#f1f4f9;font-family:Arial,sans-serif;color:#1e293b}
+
+body{
+  margin:0;
+  padding:22px;
+  background:#f1f4f9;
+  font-family:Arial,sans-serif;
+  color:#1e293b;
+}
+
 .container{max-width:1500px;margin:auto}
-.header{background:#173b68;color:white;padding:25px;border-radius:14px;margin-bottom:20px}
+
+.header{
+  background:#173b68;
+  color:white;
+  padding:25px;
+  border-radius:14px;
+  margin-bottom:20px;
+}
+
 .header h1{margin:0 0 8px;font-size:25px}
 .header p{margin:0;color:#dbeafe}
-.panel{background:white;border-radius:12px;padding:20px;margin-bottom:18px;box-shadow:0 3px 12px #17203312}
+
+.panel{
+  background:white;
+  border-radius:12px;
+  padding:20px;
+  margin-bottom:18px;
+  box-shadow:0 3px 12px #17203312;
+}
+
 h2{font-size:18px;margin:0 0 17px}
-.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
-label{display:block;font-size:12px;font-weight:bold;margin-bottom:6px;color:#64748b}
-input{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px;font-size:14px;background:white}
-button{border:0;padding:11px 17px;border-radius:7px;background:#1760bd;color:white;font-weight:bold;cursor:pointer}
+
+.filters{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:14px;
+}
+
+label{
+  display:block;
+  font-size:12px;
+  font-weight:bold;
+  margin-bottom:6px;
+  color:#64748b;
+}
+
+input{
+  width:100%;
+  padding:11px;
+  border:1px solid #cbd5e1;
+  border-radius:7px;
+  font-size:14px;
+  background:white;
+}
+
+button{
+  border:0;
+  padding:11px 17px;
+  border-radius:7px;
+  background:#1760bd;
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+}
+
 button:hover{opacity:.85}
 .btn-gray{background:#64748b}
 .btn-green{background:#15803d}
-.buttons{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
-.stat{background:#f1f5f9;padding:17px;border-radius:9px;border-left:4px solid #1760bd}
-.stat span{font-size:12px;color:#64748b}
-.stat strong{display:block;font-size:25px;margin-top:7px}
-.table-wrap{overflow:auto;max-height:650px;border:1px solid #e2e8f0;border-radius:8px}
-table{width:100%;border-collapse:collapse;white-space:nowrap;background:white}
-th{position:sticky;top:0;background:#173b68;color:white;padding:13px 11px;font-size:12px;text-align:left;z-index:2}
-td{padding:11px;font-size:13px;border-bottom:1px solid #e8edf4}
-tbody tr:nth-child(even){background:#f8fafc}
 
-/* CLIENTES MARCADOS EN ROJO */
-tbody tr.fila-roja{
-  background:#fee2e2 !important;
+.buttons{
+  display:flex;
+  gap:9px;
+  flex-wrap:wrap;
+  margin-top:17px;
 }
 
+.stats{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:14px;
+}
+
+.stat{
+  background:#f1f5f9;
+  padding:17px;
+  border-radius:9px;
+  border-left:4px solid #1760bd;
+}
+
+.stat span{font-size:12px;color:#64748b}
+.stat strong{display:block;font-size:25px;margin-top:7px}
+
+.table-wrap{
+  overflow:auto;
+  max-height:650px;
+  border:1px solid #e2e8f0;
+  border-radius:8px;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  white-space:nowrap;
+  background:white;
+}
+
+th{
+  position:sticky;
+  top:0;
+  background:#173b68;
+  color:white;
+  padding:13px 11px;
+  font-size:12px;
+  text-align:left;
+  z-index:2;
+}
+
+td{
+  padding:11px;
+  font-size:13px;
+  border-bottom:1px solid #e8edf4;
+}
+
+tbody tr:nth-child(even){background:#f8fafc}
+
+/* =====================================
+   CLIENTES MARCADOS EN ROJO POR FECHA
+   DEL 01/01/2020 AL 31/12/2025
+===================================== */
+
 tbody tr.fila-roja td{
+  background:#fecaca !important;
   color:#991b1b;
+  font-weight:bold;
 }
 
 tbody tr.fila-roja .tarjeta-link{
   color:#dc2626;
 }
 
-tbody tr.fila-roja:hover{
-  background:#fecaca !important;
+tbody tr.fila-roja:hover td{
+  background:#fca5a5 !important;
 }
+
 .money{text-align:right;font-weight:bold}
 .empty{text-align:center;padding:25px;color:#64748b}
 .note{font-size:12px;color:#64748b;line-height:1.5}
-.tarjeta-link{color:#1760bd;font-weight:bold;text-decoration:underline;cursor:pointer}
+
+.tarjeta-link{
+  color:#1760bd;
+  font-weight:bold;
+  text-decoration:underline;
+  cursor:pointer;
+}
+
 .tarjeta-link:hover{color:#0f3970}
 .sistema{font-size:10px;color:#64748b;margin-left:4px}
+
 @media(max-width:600px){
- body{padding:10px}
- .header{padding:18px}
- .panel{padding:13px}
+  body{padding:10px}
+  .header{padding:18px}
+  .panel{padding:13px}
 }
 </style>
 </head>
@@ -106,10 +217,12 @@ tbody tr.fila-roja:hover{
         <span>TOTAL DE REGISTROS</span>
         <strong id="total">0</strong>
       </div>
+
       <div class="stat">
         <span>CLIENTES EN PANTALLA</span>
         <strong id="cantidad">0</strong>
       </div>
+
       <div class="stat">
         <span>SALDO TOTAL</span>
         <strong id="saldo">$0.00</strong>
@@ -119,6 +232,7 @@ tbody tr.fila-roja:hover{
 
   <div class="panel">
     <h2>Listado de clientes - LA PONDEROSA 2</h2>
+
     <p class="note">
       Haz clic en el número de tarjeta para abrir su consulta en el sistema correspondiente.
       CAM y AFT se identifican automáticamente según el número de tarjeta.
@@ -144,6 +258,7 @@ tbody tr.fila-roja:hover{
     <p class="note">
       IMPORTANTE: El filtro utiliza la columna FECHA de los registros.
       Esta fecha no representa necesariamente la fecha del último abono.
+      Los registros con fecha entre 01/01/2020 y 31/12/2025 aparecen marcados en rojo.
     </p>
   </div>
 
@@ -342,25 +457,30 @@ function parseFecha(texto){
   const dia = Number(p[0]);
   const mes = Number(p[1]);
   const anio = Number(p[2]);
+
   const fecha = new Date(anio, mes - 1, dia);
 
   if(
     fecha.getFullYear() !== anio ||
     fecha.getMonth() !== mes - 1 ||
     fecha.getDate() !== dia
-  ) return null;
+  ){
+    return null;
+  }
 
   return fecha;
 }
 
 function fechaLocal(valor){
   if(!valor) return null;
+
   const p = valor.split("-");
   return new Date(Number(p[0]), Number(p[1])-1, Number(p[2]));
 }
 
 function formatoFecha(fecha){
   if(!fecha) return "";
+
   return String(fecha.getDate()).padStart(2,"0") + "/" +
          String(fecha.getMonth()+1).padStart(2,"0") + "/" +
          fecha.getFullYear();
@@ -374,6 +494,21 @@ function escapar(valor){
     '"':"&quot;",
     "'":"&#39;"
   })[c]);
+}
+
+// ==========================================
+// REGLA PARA MARCAR CLIENTES EN ROJO
+// FECHAS DESDE 01/01/2020 HASTA 31/12/2025
+// ==========================================
+
+const FECHA_INICIO_ROJO = new Date(2020, 0, 1);
+const FECHA_FIN_ROJO = new Date(2025, 11, 31);
+
+function tieneAbonoEnPeriodo(fecha){
+  if(!fecha) return false;
+
+  return fecha >= FECHA_INICIO_ROJO &&
+         fecha <= FECHA_FIN_ROJO;
 }
 
 // ==========================================
@@ -482,12 +617,15 @@ function dibujarTabla(){
 
   tabla.innerHTML = resultados.map(c => {
 
-    // Marca en rojo los clientes que tienen saldo pendiente
-    const claseRoja = c.saldo > 0 ? "fila-roja" : "";
+    // ROJO SEGÚN LA FECHA, NO SEGÚN EL SALDO
+    const claseRoja = tieneAbonoEnPeriodo(c.fecha)
+      ? "fila-roja"
+      : "";
 
     return `
       <tr class="${claseRoja}">
         <td>${escapar(c.fechaTexto)}</td>
+
         <td>
           <a href="#"
              class="tarjeta-link"
@@ -496,8 +634,11 @@ function dibujarTabla(){
           </a>
           <span class="sistema">(${escapar(c.sistema)})</span>
         </td>
+
         <td><strong>${escapar(c.nombre)}</strong></td>
+
         <td>${escapar(c.telefono)}</td>
+
         <td class="money">
           ${c.saldo.toLocaleString("en-US", {
             style:"currency",
@@ -517,6 +658,7 @@ function mostrarTodos(){
   document.getElementById("desde").value = "";
   document.getElementById("hasta").value = "";
   document.getElementById("buscar").value = "";
+
   filtrar();
 }
 
