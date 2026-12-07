@@ -1,0 +1,544 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control de clientes</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:22px;background:#f1f4f9;font-family:Arial,sans-serif;color:#1e293b}
+.container{max-width:1500px;margin:auto}
+.header{background:#173b68;color:white;padding:25px;border-radius:14px;margin-bottom:20px}
+.header h1{margin:0 0 8px;font-size:25px}
+.header p{margin:0;color:#dbeafe}
+.panel{background:white;border-radius:12px;padding:20px;margin-bottom:18px;box-shadow:0 3px 12px #17203312}
+h2{font-size:18px;margin:0 0 17px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+label{display:block;font-size:12px;font-weight:bold;margin-bottom:6px;color:#64748b}
+input{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px;font-size:14px;background:white}
+button{border:0;padding:11px 17px;border-radius:7px;background:#1760bd;color:white;font-weight:bold;cursor:pointer}
+button:hover{opacity:.85}
+.btn-gray{background:#64748b}
+.btn-green{background:#15803d}
+.buttons{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.stat{background:#f1f5f9;padding:17px;border-radius:9px;border-left:4px solid #1760bd}
+.stat span{font-size:12px;color:#64748b}
+.stat strong{display:block;font-size:25px;margin-top:7px}
+.table-wrap{overflow:auto;max-height:650px;border:1px solid #e2e8f0;border-radius:8px}
+table{width:100%;border-collapse:collapse;white-space:nowrap;background:white}
+th{position:sticky;top:0;background:#173b68;color:white;padding:13px 11px;font-size:12px;text-align:left;z-index:2}
+td{padding:11px;font-size:13px;border-bottom:1px solid #e8edf4}
+tbody tr:nth-child(even){background:#f8fafc}
+tbody tr:hover{background:#eaf2ff}
+.money{text-align:right;font-weight:bold}
+.empty{text-align:center;padding:25px;color:#64748b}
+.note{font-size:12px;color:#64748b;line-height:1.5}
+.tarjeta-link{color:#1760bd;font-weight:bold;text-decoration:underline;cursor:pointer}
+.tarjeta-link:hover{color:#0f3970}
+.sistema{font-size:10px;color:#64748b;margin-left:4px}
+@media(max-width:600px){
+ body{padding:10px}
+ .header{padding:18px}
+ .panel{padding:13px}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>CONTROL DE CLIENTES</h1>
+    <p>Consulta de clientes por período de fechas</p>
+  </div>
+
+  <div class="panel">
+    <h2>Filtros de búsqueda</h2>
+
+    <div class="filters">
+      <div>
+        <label>FECHA DESDE</label>
+        <input type="date" id="desde">
+      </div>
+
+      <div>
+        <label>FECHA HASTA</label>
+        <input type="date" id="hasta">
+      </div>
+
+      <div>
+        <label>BUSCAR CLIENTE</label>
+        <input type="search" id="buscar" placeholder="Nombre, tarjeta o teléfono">
+      </div>
+    </div>
+
+    <div class="buttons">
+      <button onclick="filtrar()">APLICAR FILTROS</button>
+      <button class="btn-gray" onclick="mostrarTodos()">VER TODOS</button>
+      <button class="btn-green" onclick="exportar()">EXPORTAR CSV</button>
+    </div>
+
+    <p id="mensaje" class="note"></p>
+  </div>
+
+  <div class="panel">
+    <div class="stats">
+      <div class="stat">
+        <span>TOTAL DE REGISTROS</span>
+        <strong id="total">0</strong>
+      </div>
+      <div class="stat">
+        <span>CLIENTES EN PANTALLA</span>
+        <strong id="cantidad">0</strong>
+      </div>
+      <div class="stat">
+        <span>SALDO TOTAL</span>
+        <strong id="saldo">$0.00</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Listado completo de clientes</h2>
+    <p class="note">
+      Haz clic en el número de tarjeta para abrir su consulta en el sistema correspondiente.
+      CAM y AFT se identifican según el número de tarjeta.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>FECHA</th>
+            <th>TARJETA</th>
+            <th>CLIENTE</th>
+            <th>TELÉFONO</th>
+            <th>SALDO</th>
+          </tr>
+        </thead>
+        <tbody id="tabla"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <p class="note">
+      IMPORTANTE: El filtro utiliza la columna FECHA de los registros.
+      Si esta fecha corresponde a la venta o contrato y no al último abono,
+      no representa necesariamente la fecha del último pago.
+    </p>
+  </div>
+</div>
+
+<script>
+
+// ==========================================
+// DIRECCIONES DE CONSULTA
+// ==========================================
+
+const URL_CAM = "https://amayafuturo.com:4433/CONSULTARTARJETA.asp";
+const URL_AFT = "https://amayafuturo.com/CONSULTARTARJETA.asp";
+
+function identificarSistema(numero){
+  const tarjeta = String(numero).trim();
+
+  if(/^\d{5}$/.test(tarjeta)) return "AFT";
+  if(/^\d{7}$/.test(tarjeta)) return "CAM";
+
+  return "DESCONOCIDO";
+}
+
+function abrirTarjeta(numero){
+  const tarjeta = String(numero).trim();
+  const sistema = identificarSistema(tarjeta);
+
+  if(!tarjeta){
+    alert("No se encontró el número de tarjeta.");
+    return;
+  }
+
+  if(sistema === "DESCONOCIDO"){
+    alert("No se pudo identificar si la tarjeta pertenece a CAM o AFT.");
+    return;
+  }
+
+  const direccion = sistema === "AFT" ? URL_AFT : URL_CAM;
+  const url = direccion + "?TARJETA=" + encodeURIComponent(tarjeta);
+
+  window.open(url, "_blank");
+}
+
+// ==========================================
+// REGISTROS ORIGINALES
+// Se conservan las columnas originales del
+// archivo de datos, pero no se muestran
+// venta al contado ni coordenadas.
+// ==========================================
+
+const datosTexto = `FECHA|TARJETA|CLIENTENOMBRE|TELEFONO|SALDO|VENTACONTADO|COORDEN
+05/8/2019|1029376|PATRICIA DE LA O||2.00|FALSO|
+05/9/2025|1138634|KENIA TOLEDO|7040-7402|130.00|FALSO|
+15/1/2024|1153816|ERICA ZALASAR|75330850|7.00|FALSO|
+19/7/2024|1159629|MARILIN ABIGAIL DURAN|69559497|185.00|FALSO|
+28/11/2025|1170647|ANA MARTA MELGAR||36.00|FALSO|
+01/11/2024|1175960|JULISSA CABRERA||70.00|FALSO|
+08/11/2024|1175967|KATNIA ZELADA|74000049|30.00|FALSO|
+01/11/2024|1175972|CLARIBEL GARCIA|77948193|91.00|FALSO|
+14/2/2025|1175977|ANA YANIRA RAMIRES|60905087|66.00|FALSO|
+27/12/2025|1175979|ARACELY RIVERA|72820808|16.00|FALSO|
+05/6/2026|1179897|LORENA DE CHINEGIA|6997-9336|15.00|FALSO|
+30/10/2026|1180807|DORIS HERRERA|69800066|40.00|FALSO|13.966016;-89.6602915
+19/4/2025|1180808|PEDRO HERNANDEZ|75433926|8.00|FALSO|
+03/10/2026|1181446|DINA LILIANA HERRERA|71600874|29.00|FALSO|13.9660206;-89.6603275
+06/11/2026|1182422|MIRIAM ELIZABETH SANTAMARIA|68308768|29.00|FALSO|
+03/7/2026|1182447|IDALIA TORRES|6062-8210|55.00|FALSO|
+27/12/2025|1182453|ARACELY RIVERA ALBEÑO|7282-0808|28.00|FALSO|
+27/3/2026|1182454|MARGARITA TORRES|6062-8210|25.00|FALSO|
+05/9/2025|1182455|ANGEL OVIDIO SIGUENZA|6980-0066|49.00|FALSO|13.9665085;-89.6606062
+16/1/2026|1182457|KARLA CARDONA|7054-6348|50.00|FALSO|13.9671645;-89.6602919
+22/5/2026|1182727|ANA CAMPOS|77563473|24.00|FALSO|
+27/12/2025|1182729|TERESA RODAS||28.00|FALSO|
+13/11/2026|1183082|NORMA GARCIA|7504-8380|22.00|FALSO|13.9679619;-89.6595228
+22/5/2026|1183415|AIDA MARISOL AGUIRRE|78088006|38.00|FALSO|
+16/10/2026|1184764|ADA MARISOL GUEVARA|70385746|6.00|FALSO|13.9680177;-89.660048
+03/7/2026|1185434|JOSE MIGUEL AGUIRRE|6497-9336|12.00|FALSO|13.968425;-89.6584368
+03/10/2026|1185768|SONIA MORAN||14.00|FALSO|13.9721995;-89.6709202
+01/5/2026|1187290|ANA LETICIA RAMOS|7679-9542|9.00|FALSO|
+24/7/2026|1187628|MARINA SALAZAR SAMALLOA||7.00|FALSO|13.9708971;-89.6686205
+22/11/2025|1188895|ELISEO CASTRO LICO||18.00|FALSO|13.9665443;-89.6608045
+06/3/2026|1188897|FERNANDO SANDOVAL||3.00|FALSO|
+03/1/2026|1189299|DORA ALICIA PORTILLO|7833-1725|29.00|FALSO|
+17/10/2025|1189300|JOHANA PORTILLO|7173-3259|34.00|FALSO|
+18/9/2026|1189714|JOSE MAURICIO CHICAS|76464842|19.00|FALSO|
+24/10/2026|1190086|ELIZABETH VIVAS|70461779|6.00|FALSO|
+03/7/2026|1190091|JENNY ELIZABETH VARGAS|75683707|44.00|FALSO|
+07/8/2026|1190092|EDGAR ANTONIO HERNANDEZ||10.00|FALSO|
+12/6/2026|1190100|ANA LILIAN CRISTALES GRANADIA|68397521|14.00|FALSO|
+23/1/2026|1190101|ANA ELIZABETH RODRIGUES ARDON|78967110|10.00|FALSO|13.9665426;-89.6608411
+03/7/2026|1190478|ALMA AREVALOS|7056-1839|84.00|FALSO|
+13/11/2026|1190853|EVELIN JEANETH DE FLORES|7617-8876|20.00|FALSO|13.9669681;-89.6597597
+18/9/2026|1191184|KARLA PATRICIA MELGAR||17.00|FALSO|
+03/7/2026|1191531|RAUL ERNESTO BARGAS|7018-8558|50.00|FALSO|
+11/9/2026|1191990|GABRIELA FLORES||17.00|FALSO|
+27/2/2026|1195777|MARIA GARCIA ESCOBAR|72710452|28.00|FALSO|13.9680882;-89.6599781
+24/10/2026|1194704|ELIZABETH ASCENCIO|7013-2302|31.00|FALSO|13.969286;-89.6689283
+24/10/2026|1196859|CARLOS MIGUEL CALZADILLA|7668-0350|35.00|FALSO|13.9705598;-89.6703066
+03/10/2026|1197005|ZULMA MENDOZA|7688-44418|39.00|FALSO|13.9664554;-89.6604311
+27/11/2026|1197220|JENNIFER MARTINEZ|75644666|60.00|FALSO|
+06/11/2026|1198277|GLORIA TOLENTINO||41.00|FALSO|13.9713273;-89.6706
+03/10/2026|1198592|SILEMA RODRIGUEZ||40.00|FALSO|
+06/11/2026|1198955|KATERIN ALEJANDRA FIGUEROA|6301-3218|40.00|FALSO|
+24/10/2026|1198957|MARIA GARCIA ESCOBAR|72710452|10.00|FALSO|13.9680882;-89.6599781
+07/8/2026|1200075|CESAR JAVIER LOPEZ|69816990|45.00|FALSO|
+06/11/2026|1199684|MARIA MENDOZA||34.00|FALSO|
+13/11/2026|1199315|KARLA BEATRIZ SANCHEZ|6677-1043|53.00|FALSO|13.973815;-89.66384
+28/8/2026|1199317|SONIA ELIZABETH LOPEZ|7035-2312|9.00|FALSO|
+30/10/2026|1199322|SARA LOPEZ||60.00|FALSO|
+24/10/2026|1200410|MARTA LIDIA VILLA NUEVA||23.00|FALSO|13.971647;-89.6697188
+27/11/2026|1200804|SONIA MARIBEL RODRIGUEZ ESCLUINCLA||76.00|FALSO|
+30/10/2026|1211689|SILVIA PINEDA|7232-6364|116.00|FALSO|13.9698203;-89.6687415
+19/6/2026|1201143|ELIZABETH LOPEZ|7136-2111|59.00|FALSO|
+27/11/2026|1201895|ALBA RUTH ORDOÑEZ|7503-7858|15.00|FALSO|13.9693346;-89.6685546
+06/11/2026|1202604|ROSA ARBAISA FIGUEROA|60190222|24.00|FALSO|13.971647;-89.6697188
+18/9/2026|1202605|MAUDALENA CARDONA||36.00|FALSO|
+27/11/2026|1202603|GABRIELA MARTINEZ|7961-6423|30.00|FALSO|
+24/10/2026|1203052|MARTA RAMIREZ||21.00|FALSO|13.9679902;-89.6698716
+30/10/2026|1203438|ROSARIO SANCHEZ|6939-1300|47.00|FALSO|13.9667241;-89.6632784
+30/10/2026|1203442|JOSE FRANCISCO|7961-6423|13.00|FALSO|
+27/11/2026|1203789|DINORA LOPEZ|6863-3789|15.00|FALSO|13.973815;-89.66384
+18/9/2026|1203790|LUIS ANTONIO TOBAR||42.00|FALSO|
+13/11/2026|1205458|DINORA LOPEZ|6863-3789|25.00|FALSO|13.973815;-89.66384
+27/11/2026|1205460|HUGO ALEXANDER|7563-7858|90.00|FALSO|13.9693036;-89.6685726
+13/11/2026|1206743|MARINA SALAZAR SAMALLOA||46.00|FALSO|13.9708971;-89.6686205
+13/11/2026|1205903|BRENDA YAMILETH CARIAS|70692509|45.00|FALSO|13.9691841;-89.6596666
+06/11/2026|1206315|JENNIFER TATIANA BARRERA|6075-4134|88.00|FALSO|13.9679636;-89.6595153
+03/10/2026|1206316|GLADIS ORANTES MENDEZ|7657-3732|29.00|FALSO|13.9683407;-89.6584444
+03/10/2026|1206739|ARELI VENTURTA ALVARADO|76279530|61.00|FALSO|13.9683746;-89.663546
+06/11/2026|1206742|ELIEZER GARCIS RODRIGUEZ|7910-5183|50.00|FALSO|
+24/10/2026|1207582|ANA ELIZABETH MARTINEZ PACHECO|79592305|70.00|FALSO|13.9668817;-89.6598661
+13/11/2026|1207583|VERONICA PACHECO|79592305|59.00|FALSO|13.9669092;-89.6598348
+18/9/2026|1207584|CARLOS EDUARDO PEREZ|73206032|53.00|FALSO|
+30/10/2026|1207585|NOE DE JESUS AVENTURA|69561864|46.00|FALSO|13.9679618;-89.6595203
+13/11/2026|1207586|RUTH ROJAS|77427506|30.00|FALSO|13.974355;-89.6677002
+30/10/2026|1207591|ANA SILVIA LINAREZ|6135-4094|75.00|FALSO|13.9696925;-89.6683735
+27/11/2026|1207580|WILLAM ALFREDO MARTINEZ|75598591|26.00|FALSO|13.9679618;-89.6599746
+28/8/2026|1207605|JIMENA VALENTINA FLORES|7976-6471|65.00|FALSO|
+24/10/2026|1207606|CARMEN BARRERA|6510-1358|53.00|FALSO|13.968015;-89.65923
+13/11/2026|1207609|MARINA GRANADINO||15.00|FALSO|13.9716482;-89.6706006
+06/11/2026|1207610|BEATRIZ VASQUEZ|7018-9471|65.00|FALSO|13.9708583;-89.6697923
+18/9/2026|1207611|ANA GABRIELA CAMPOS|7756-3473|73.00|FALSO|13.9711521;-89.6686828
+27/11/2026|1207612|MARIO GRANADO|6313-3483|9.00|FALSO|13.9689671;-89.6597805
+30/10/2026|1207614|TERESA GARCIA||25.00|FALSO|13.9683742;-89.663252
+06/11/2026|1207615|NAPOLEON CANO|7043-1307|50.00|FALSO|13.9658709;-89.6596532
+04/12/2026|1207619|ZIOMAR RIVERA|6304-1964|22.00|FALSO|13.9675229;-89.6591844
+27/11/2026|1207620|MELVIN VIVAS|7624-0761|25.00|FALSO|13.9675964;-89.6690321
+27/11/2026|1207625|YESENIA MARROQUIN|66702280|30.00|FALSO|
+30/10/2026|1208366|RAFAEL GARCIA LOPEZ||60.00|FALSO|
+13/11/2026|1208705|REBECA RODRIGUEZ||66.00|FALSO|13.9674845;-89.6695496
+13/11/2026|1209107|NORMA YAMILETH LEIVA||79.00|FALSO|13.971306;-89.6731544
+11/9/2026|1209109|CAROLINA GARCIA||75.00|FALSO|
+27/11/2026|1210224|JOSUE MENDOZA|73702025|4.00|FALSO|
+13/11/2026|1210867|MIRNA DE AVILA|7689-2229|42.00|FALSO|13.9682023;-89.6585107
+30/10/2026|1211390|MARIA MAGDALENA AGUIRRE ENRIQUEZ||93.00|FALSO|13.971647;-89.6697188
+06/11/2026|1212008|YESICA CABRERA|7646-7790|96.00|FALSO|13.9706773;-89.6700183
+27/11/2026|1212009|SANDRA ORDOÑEZ|7961-6423|80.00|FALSO|
+06/11/2026|1212014|JEFRI ARBAISA SEGURA|6019-0222|45.00|FALSO|
+13/11/2026|1212318|CARLOS ALFREDO LEMUS|75632464|104.00|FALSO|13.9685052;-89.6598773
+04/12/2026|1212329|ZIOMAR RIVERA|6304-1964|48.00|FALSO|13.9675229;-89.6591844
+13/11/2026|1212331|BRENDA BARRERA|66827483|40.00|FALSO|
+27/11/2026|1212333|JOHANA GARCIA|7616-8010|25.00|FALSO|13.9660719;-89.6595783
+13/11/2026|1212340|MARITZA ALEJANDRA SAMAYOA DE FLORES|6988-8859|132.00|FALSO|
+27/11/2026|1213227|ROXANA MARTINEZ|78568750|95.00|FALSO|
+04/12/2026|1213524|ROSA CEREN|63103451|41.00|FALSO|
+15/4/2022|24087|WENDY DUARTE||31.00|FALSO|
+15/4/2022|24095|MAUDALENA AGUIRRE||3.00|FALSO|
+08/8/2026|40779|SANDRA CHINCHILLA|78654891|26.00|FALSO|13.9690142;-89.6596712`;
+
+// ==========================================
+// FUNCIONES DE FECHA Y SEGURIDAD
+// ==========================================
+
+function parseFecha(texto){
+  const p = texto.split("/");
+  if(p.length !== 3) return null;
+
+  const dia = Number(p[0]);
+  const mes = Number(p[1]);
+  const anio = Number(p[2]);
+  const fecha = new Date(anio, mes - 1, dia);
+
+  if(
+    fecha.getFullYear() !== anio ||
+    fecha.getMonth() !== mes - 1 ||
+    fecha.getDate() !== dia
+  ) return null;
+
+  return fecha;
+}
+
+function fechaLocal(valor){
+  if(!valor) return null;
+  const p = valor.split("-");
+  return new Date(Number(p[0]), Number(p[1])-1, Number(p[2]));
+}
+
+function formatoFecha(fecha){
+  if(!fecha) return "";
+  return String(fecha.getDate()).padStart(2,"0") + "/" +
+         String(fecha.getMonth()+1).padStart(2,"0") + "/" +
+         fecha.getFullYear();
+}
+
+function escapar(valor){
+  return String(valor ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[c]);
+}
+
+// ==========================================
+// CARGAR CLIENTES
+// ==========================================
+
+const clientes = datosTexto.trim().split("\n").slice(1).map(linea => {
+  const c = linea.split("|");
+  const tarjeta = String(c[1] || "").trim();
+
+  return {
+    fechaTexto: c[0],
+    fecha: parseFecha(c[0]),
+    tarjeta: tarjeta,
+    sistema: identificarSistema(tarjeta),
+    nombre: c[2],
+    telefono: c[3],
+    saldo: Number(c[4]) || 0
+  };
+});
+
+let resultados = [...clientes];
+
+// ==========================================
+// FILTRAR
+// ==========================================
+
+function filtrar(){
+  const desde = fechaLocal(document.getElementById("desde").value);
+  const hasta = fechaLocal(document.getElementById("hasta").value);
+  const buscar = document.getElementById("buscar").value.toLowerCase().trim();
+
+  if(desde && hasta && desde > hasta){
+    alert("La fecha DESDE no puede ser posterior a la fecha HASTA.");
+    return;
+  }
+
+  resultados = clientes.filter(c => {
+    if(!c.fecha) return false;
+
+    const texto = [
+      c.nombre,
+      c.tarjeta,
+      c.telefono,
+      c.sistema
+    ].join(" ").toLowerCase();
+
+    if(buscar && !texto.includes(buscar)) return false;
+    if(desde && c.fecha < desde) return false;
+    if(hasta && c.fecha > hasta) return false;
+
+    return true;
+  });
+
+  let mensaje = "Mostrando todos los clientes.";
+
+  if(desde && hasta){
+    mensaje = "Mostrando clientes desde " + formatoFecha(desde) +
+              " hasta " + formatoFecha(hasta) + ".";
+  }else if(desde){
+    mensaje = "Mostrando clientes desde " + formatoFecha(desde) + ".";
+  }else if(hasta){
+    mensaje = "Mostrando clientes hasta " + formatoFecha(hasta) + ".";
+  }
+
+  if(buscar) mensaje += " Búsqueda: " + buscar + ".";
+
+  document.getElementById("mensaje").textContent = mensaje;
+  dibujarTabla();
+}
+
+// ==========================================
+// TABLA Y ESTADÍSTICAS
+// ==========================================
+
+function dibujarTabla(){
+  const tabla = document.getElementById("tabla");
+
+  document.getElementById("total").textContent =
+    clientes.length.toLocaleString("en-US");
+
+  document.getElementById("cantidad").textContent =
+    resultados.length.toLocaleString("en-US");
+
+  const suma = resultados.reduce(
+    (acumulado, cliente) => acumulado + cliente.saldo, 0
+  );
+
+  document.getElementById("saldo").textContent =
+    suma.toLocaleString("en-US", {
+      style:"currency",
+      currency:"USD"
+    });
+
+  if(resultados.length === 0){
+    tabla.innerHTML =
+      '<tr><td colspan="5" class="empty">No se encontraron clientes.</td></tr>';
+    return;
+  }
+
+  tabla.innerHTML = resultados.map(c => {
+    const tarjetaHTML = `
+      <a href="#"
+         class="tarjeta-link"
+         onclick="abrirTarjeta('${escapar(c.tarjeta)}'); return false;">
+        ${escapar(c.tarjeta)}
+      </a>
+      <span class="sistema">(${escapar(c.sistema)})</span>
+    `;
+
+    return `
+      <tr>
+        <td>${escapar(c.fechaTexto)}</td>
+        <td>${tarjetaHTML}</td>
+        <td><strong>${escapar(c.nombre)}</strong></td>
+        <td>${escapar(c.telefono)}</td>
+        <td class="money">
+          ${c.saldo.toLocaleString("en-US", {
+            style:"currency",
+            currency:"USD"
+          })}
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+// ==========================================
+// VER TODOS
+// ==========================================
+
+function mostrarTodos(){
+  document.getElementById("desde").value = "";
+  document.getElementById("hasta").value = "";
+  document.getElementById("buscar").value = "";
+  filtrar();
+}
+
+// ==========================================
+// EXPORTAR CSV: SOLO LAS 5 COLUMNAS
+// ==========================================
+
+function exportar(){
+  if(!resultados.length){
+    alert("No hay registros para exportar.");
+    return;
+  }
+
+  const filas = [
+    [
+      "FECHA",
+      "TARJETA",
+      "CLIENTENOMBRE",
+      "TELEFONO",
+      "SALDO"
+    ],
+
+    ...resultados.map(c => [
+      c.fechaTexto,
+      c.tarjeta,
+      c.nombre,
+      c.telefono,
+      c.saldo.toFixed(2)
+    ])
+  ];
+
+  const csv = filas.map(f =>
+    f.map(v =>
+      '"' + String(v ?? "").replace(/"/g, '""') + '"'
+    ).join(";")
+  ).join("\r\n");
+
+  const blob = new Blob(["\uFEFF" + csv], {
+    type:"text/csv;charset=utf-8;"
+  });
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+
+  a.href = url;
+  a.download = "clientes_filtrados.csv";
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ==========================================
+// EVENTOS E INICIO
+// ==========================================
+
+document.getElementById("buscar").addEventListener("input", filtrar);
+document.getElementById("desde").addEventListener("change", filtrar);
+document.getElementById("hasta").addEventListener("change", filtrar);
+
+mostrarTodos();
+
+</script>
+</body>
+</html>
